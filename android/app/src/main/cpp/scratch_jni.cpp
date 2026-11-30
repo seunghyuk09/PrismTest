@@ -7,11 +7,11 @@ Java_com_prismtest_scope_NativeScratch_analyze(JNIEnv* env, jobject, jobject buf
         jint offset, jint row_stride, jint pixel_stride, jint width, jint height) {
     auto* data = static_cast<std::uint8_t*>(env->GetDirectBufferAddress(buffer));
     const auto capacity = env->GetDirectBufferCapacity(buffer);
-    const auto end = static_cast<std::int64_t>(offset) + static_cast<std::int64_t>(height-1)*row_stride +
-        static_cast<std::int64_t>(width-1)*pixel_stride;
+    const auto end = static_cast<std::int64_t>(offset) + (static_cast<std::int64_t>(height)-1)*row_stride +
+        (static_cast<std::int64_t>(width)-1)*pixel_stride;
     if (!data || offset < 0 || width < 1 || height < 1 || row_stride < 1 || pixel_stride < 1 ||
         static_cast<std::int64_t>(width)*height > 8294400 || end < 0 || end >= capacity ||
-        static_cast<std::int64_t>(width-1)*pixel_stride+1 > row_stride) {
+        (static_cast<std::int64_t>(width)-1)*pixel_stride+1 > row_stride) {
         env->ThrowNew(env->FindClass("java/lang/IllegalArgumentException"), "Invalid scratch luminance bounds");
         return nullptr;
     }

@@ -43,10 +43,12 @@ class SurfaceInspectionAndroidTest {
         assertEquals(0.0, detect(point).score, 0.0)
         val edge = ByteArray(size*size) { if (it/size < size/2) 90 else 130.toByte() }
         assertEquals(0.0, detect(edge).score, 0.0)
-        try {
-            NativeScratch.detect(ByteBuffer.allocateDirect(20), 0, size, 1, size, size)
-            fail("Invalid camera-plane capacity must fail")
-        } catch (_: IllegalArgumentException) { }
+        for ((width,height) in listOf(size to size, Int.MIN_VALUE to size, size to Int.MIN_VALUE)) {
+            try {
+                NativeScratch.detect(ByteBuffer.allocateDirect(20), 0, size, 1, width, height)
+                fail("Invalid camera-plane bounds must fail")
+            } catch (_: IllegalArgumentException) { }
+        }
     }
     @Test fun sameCameraFrameUsesTheSurfaceFeatureOnlyWhenTheProtocolRequestsIt() {
         val buffer = ByteBuffer.allocateDirect(size*size).apply { put(pixels(99)); rewind() }
