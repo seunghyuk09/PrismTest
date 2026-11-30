@@ -153,6 +153,7 @@ private fun Inspect(controller: CameraController) {
     var caps by remember { mutableStateOf(CameraCaps()) }
     var applied by remember { mutableStateOf(AppliedCamera()) }
     var captureQuality by remember { mutableStateOf(Prefs.captureQuality(context)) }
+    var lighting by remember { mutableStateOf(Prefs.lighting(context)) }
     var cameraBinding by remember { mutableStateOf(true) }
     var focusLocking by remember { mutableStateOf(false) }
     var focusError by remember { mutableStateOf<String?>(null) }
@@ -174,16 +175,16 @@ private fun Inspect(controller: CameraController) {
     var inspectSec by remember { mutableIntStateOf(Prefs.inspectSec(context)) }
     var enrollSec by remember { mutableIntStateOf(Prefs.enrollSec(context)) }
     var autoTrack by remember { mutableStateOf(Prefs.autoTrack(context)) }
-    var activeTypes by remember { mutableStateOf(Prefs.activeTypes(context)) }
+    var activeTypes by remember { mutableStateOf(if (lighting.surface) setOf(DefectType.SCRATCH) else Prefs.activeTypes(context)) }
     /** 0 = 양품, 1..TYPES.size = 그 유형의 불량. */
     var pick by remember { mutableIntStateOf(0) }
 
     // 유형별 판정 기준. 등록한 양품·불량 샘플에서 계산된다.
     var models by remember {
-        mutableStateOf(TYPES.associateWith { DefectModel.load(context, it) })
+        mutableStateOf(TYPES.associateWith { DefectModel.load(context, it, lighting) })
     }
     var modelProfiles by remember {
-        mutableStateOf(TYPES.associateWith { Prefs.modelProfile(context, it) })
+        mutableStateOf(TYPES.associateWith { Prefs.modelProfile(context, it, lighting) })
     }
 
     // 검사 = 손으로 돌리는 동안의 유형별 최댓값 수집.
@@ -204,6 +205,7 @@ private fun Inspect(controller: CameraController) {
     var invalidReason by remember { mutableStateOf("") }
     var processingIssue by remember { mutableStateOf<String?>(null) }
     var sweepTypes by remember { mutableStateOf(activeTypes) }
+    var sweepLighting by remember { mutableStateOf(lighting) }
     var sweepProfile by remember { mutableStateOf("") }
     var profileChanged by remember { mutableStateOf(false) }
     var resetType by remember { mutableStateOf<DefectType?>(null) }
@@ -223,6 +225,9 @@ private fun Inspect(controller: CameraController) {
     var pendingSave by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showHelp by remember { mutableStateOf(false) }
+    var showManualFocus by remember { mutableStateOf(false) }
+    var manualDistance by remember { mutableFloatStateOf(0f) }
+    var focusPeak by remember { mutableStateOf(0.0) }
 
     val roiRef = rememberUpdatedState(roi)
     val appVersion = remember {
@@ -240,6 +245,26 @@ private fun Inspect(controller: CameraController) {
         val observer = Observer<PreviewView.StreamState> { previewStreaming = it == PreviewView.StreamState.STREAMING }
         previewView.previewStreamState.observe(lifecycleOwner, observer)
         onDispose { previewView.previewStreamState.removeObserver(observer) }
+    }
+
+    fun applyManualFocus(distance: Float): Boolean {
+        if (sweeping || savingInspection || cameraBinding || focusLocking || frameW <= 0) return false
+        val manual = FocusLockPolicy.manual(settings, controller.applied, caps, distance)
+        if (manual == null) {
+            focusError = "수동 초점 범위와 실제 노출 값을 확인하지 못했습니다. 카메라 준비를 기다려주세요"
+            return false
+        }
+        manualDistance = distance
+        settings = manual
+        focusError = null
+        controller.updateManual(manual)
+        msg = "수동 초점 조절 중 · 표면이 선명한 위치를 찾아주세요"
+        return true
+    }
+
+    LaunchedEffect(showManualFocus, live.focus, applied) {
+        if (showManualFocus && settings.focusControl == FocusControl.MANUAL && applied.focusHeld(settings, caps))
+            focusPeak = maxOf(focusPeak, live.focus)
     }
 
     fun lockFocus(refocus: Boolean = false) {
@@ -296,6 +321,7 @@ private fun Inspect(controller: CameraController) {
         sweepDur = seconds; sweepMode = mode; sweepTypes = types.toSet(); sweepProfile = profile
         sweepId = Store.newInspectionId(); sweepStartedAt = Store.timestamp()
         sweepFace = face; sweepNote = note
+        sweepLighting = lighting
         evidenceCollector = PeakFrameCollector(types)
         retryInspection = null
         profileChanged = false
@@ -350,8 +376,10 @@ private fun Inspect(controller: CameraController) {
                         tracked = false
                     }
 
-                    val s = Stats.analyze(image, r)
+                    val frameLighting = lighting
+                    val s = Stats.analyze(image, r, surfaceScratch = frameLighting.surface)
                     if (captureQuality != requestedQuality || boxSize != requestedViewport) return@frame
+                    if (lighting != frameLighting) return@frame
                     live = s
                     rateFrames++
                     val rateNow = SystemClock.elapsedRealtime()
@@ -363,17 +391,12 @@ private fun Inspect(controller: CameraController) {
 
                     val manualApplied = settings.locked && applied.aeOff && applied.focusHeld(settings, caps) &&
                         (applied.awbOff || applied.awbLocked)
-                    val profile = captureProfile(controller, settings, caps, frameW, frameH, r.size, autoTrack)
+                    val profile = captureProfile(controller, settings, caps, frameW, frameH, r.size, autoTrack, frameLighting)
                     if (sweeping && profile != sweepProfile) profileChanged = true
-                    val legacyMode = (if (sweeping) sweepTypes else activeTypes).any { it != DefectType.DIG }
                     val frameIssue = when {
-                        s.pixels < 100 -> "검사 영역에 유효한 영상이 없습니다"
                         !manualApplied -> "촬영 조건을 고정하고 적용될 때까지 기다리세요"
                         sweeping && profileChanged -> "촬영 조건이 바뀌었습니다. 고정 후 다시 시작하세요"
-                        legacyMode && s.median > DARK_LIMIT -> "밝은 띠·손가락을 피해 어두운 검사면을 조준하세요"
-                        s.satRatio > SAT_LIMIT || s.dig.maskedFraction > 0.10 -> "반사광이 검사 영역을 가립니다. 각도를 바꾸세요"
-                        s.median < 3 && s.p99 < 6 -> "검사면이 보이지 않습니다. 조명·초점을 확인하세요"
-                        else -> null
+                        else -> CaptureScenePolicy.issue(s, if (sweeping) sweepTypes else activeTypes, frameLighting)
                     }
 
                     val collector = evidenceCollector
@@ -484,7 +507,7 @@ private fun Inspect(controller: CameraController) {
             val verdict = if (resultIssue != null) Verdict.RECHECK else overallVerdict(typeResults.map { it.verdict })
             saveInspection(InspectionRecord(sweepId, sweepStartedAt, Store.timestamp(), sweepDur,
                 sweepFace, sweepNote, appVersion, sweepProfile, verdict, resultIssue, validFrames, motion, typeResults,
-                captureQuality.key, caps.boundQuality.key))
+                captureQuality.key, caps.boundQuality.key, sweepLighting.key))
         }
         evidenceCollector = null
 
@@ -501,8 +524,8 @@ private fun Inspect(controller: CameraController) {
                     TYPES.forEachIndexed { i, t ->
                         if (t !in sweepTypes) return@forEachIndexed
                         val nm = m.getValue(t).plusGood(final[i])
-                        DefectModel.save(context, t, nm)
-                        Prefs.setModelProfile(context, t, sweepProfile)
+                        DefectModel.save(context, t, nm, sweepLighting)
+                        Prefs.setModelProfile(context, t, sweepProfile, sweepLighting)
                         modelProfiles = modelProfiles + (t to sweepProfile)
                         m = m + (t to nm)
                     }
@@ -512,8 +535,8 @@ private fun Inspect(controller: CameraController) {
                 else -> {
                     val t = TYPES[pick - 1]
                     val nm = models.getValue(t).plusBad(final[pick - 1])
-                    DefectModel.save(context, t, nm)
-                    Prefs.setModelProfile(context, t, sweepProfile)
+                    DefectModel.save(context, t, nm, sweepLighting)
+                    Prefs.setModelProfile(context, t, sweepProfile, sweepLighting)
                     modelProfiles = modelProfiles + (t to sweepProfile)
                     models = models + (t to nm)
                     "${t.label} 불량 등록됨 — 누적 ${nm.bad.size}개"
@@ -533,7 +556,7 @@ private fun Inspect(controller: CameraController) {
 
     // 표시할 점수: 검사가 끝났으면 그 결과, 아니면 지금 화면의 값
     val shown: List<Double> = result ?: if (sweeping) peaks else TYPES.map { it.score(live) }
-    val currentProfile = captureProfile(controller, settings, caps, frameW, frameH, roiSize, autoTrack)
+    val currentProfile = captureProfile(controller, settings, caps, frameW, frameH, roiSize, autoTrack, lighting)
     val cameraReady = !cameraBinding && previewStreaming && frameW > 0 && frameH > 0 && settings.locked &&
         !focusLocking && applied.aeOff && applied.focusHeld(settings, caps) && (applied.awbOff || applied.awbLocked)
     val verdicts = TYPES.mapIndexed { i, t ->
@@ -545,15 +568,15 @@ private fun Inspect(controller: CameraController) {
     val badScene: String? = when {
         result == null -> null
         resultIssue != null -> resultIssue
-        sweepTypes.any { it != DefectType.DIG } && sweepMedian > DARK_LIMIT ->
+        !sweepLighting.surface && sweepTypes.any { it != DefectType.DIG } && sweepMedian > DARK_LIMIT ->
             "배경이 밝습니다 (정상면 $sweepMedian) — 프리즘이 아니라 주변을 재고 있습니다"
         sweepSat > SAT_LIMIT -> "빛이 하얗게 뭉갰습니다 — 조명 각도를 낮추세요"
         else -> null
     }
 
     val tooDark = live.median < 3 && live.p99 < 6
-    val liveBright = activeTypes.any { it != DefectType.DIG } && live.median > DARK_LIMIT
-    val liveDim = activeTypes.any { it != DefectType.DIG } && live.median > DARK_OK && !liveBright
+    val liveBright = !lighting.surface && activeTypes.any { it != DefectType.DIG } && live.median > DARK_LIMIT
+    val liveDim = !lighting.surface && activeTypes.any { it != DefectType.DIG } && live.median > DARK_OK && !liveBright
     val glare = live.satRatio > SAT_LIMIT
     val coverage = if (sweepDur > 0) (motion / (sweepDur * MOTION_PER_SEC)).coerceIn(0.0, 1.0) else 0.0
 
@@ -601,7 +624,8 @@ private fun Inspect(controller: CameraController) {
             }
 
             Text(
-                if (live.dig.spots.isEmpty()) "디그 위치 관찰 중 · 미검출은 양품 확정이 아닙니다"
+                if (lighting.surface) "표면 선형 특징 %.1f · 미검출은 양품 확정이 아닙니다".format(live.surfaceScratch?.score ?: 0.0)
+                else if (live.dig.spots.isEmpty()) "디그 위치 관찰 중 · 미검출은 양품 확정이 아닙니다"
                 else "점 형태 후보 ${live.dig.spots.size}곳 · 강한 ${minOf(8, live.dig.spots.size)}곳 표시",
                 modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
                     .background(Color(0xC0000000), RoundedCornerShape(6.dp)).padding(8.dp),
@@ -702,7 +726,7 @@ private fun Inspect(controller: CameraController) {
                             fontSize = 11.sp, fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
                             color = when {
-                                activeTypes == setOf(DefectType.DIG) -> DIM
+                                lighting.surface || activeTypes == setOf(DefectType.DIG) -> DIM
                                 live.median <= 8 -> OK
                                 live.median <= DARK_OK -> WARN
                                 else -> BAD
@@ -756,6 +780,14 @@ private fun Inspect(controller: CameraController) {
                     enabled = !sweeping && !savingInspection && !cameraBinding && previewStreaming) {
                     Text("초점 다시 맞춤", fontSize = 12.sp)
                 }
+                TextButton(onClick = {
+                    manualDistance = (controller.applied.focusDiopter ?: settings.focusDiopter ?: 0f)
+                        .coerceIn(0f, caps.minFocusDistance)
+                    focusPeak = 0.0
+                    focusError = null
+                    showManualFocus = true
+                }, enabled = caps.supportsManualFocus && !sweeping && !savingInspection && !cameraBinding &&
+                    previewStreaming && !focusLocking) { Text("수동 초점", fontSize = 12.sp) }
             }
 
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -778,6 +810,26 @@ private fun Inspect(controller: CameraController) {
             Text("프리뷰 ${caps.previewWidth}×${caps.previewHeight} · 검사화면 ${frameW}×${frameH} · 분석 ${analysisFps}fps",
                 color = DIM, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             Text("${captureQuality.label} ${captureQuality.target.width}×${captureQuality.target.height} 요청 · 실제 해상도는 기기 지원에 따라 선택됩니다",
+                color = DIM, fontSize = 11.sp)
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                InspectionLighting.entries.forEach { mode ->
+                    FilterChip(selected = lighting == mode, enabled = !sweeping && !savingInspection && !focusLocking && !cameraBinding,
+                        onClick = {
+                            if (lighting != mode) {
+                                lighting = mode
+                                Prefs.setLighting(context, mode)
+                                activeTypes = if (mode.surface) setOf(DefectType.SCRATCH) else Prefs.activeTypes(context)
+                                models = TYPES.associateWith { DefectModel.load(context, it, mode) }
+                                modelProfiles = TYPES.associateWith { Prefs.modelProfile(context, it, mode) }
+                                if (pick != 0 && mode.surface) pick = TYPES.indexOf(DefectType.SCRATCH)+1
+                                live = RoiStats.EMPTY; result = null
+                                msg = "${mode.label} · 이 조명 모드의 기준을 사용합니다"
+                            }
+                        }, label = { Text(mode.label) })
+                }
+            }
+            if (lighting.surface) Text("표면에 약하게 빛을 걸고 스크래치를 확인하세요. 하얗게 날아간 반사와 손가락은 영역에서 제외하세요.",
                 color = DIM, fontSize = 11.sp)
 
             val warn = when {
@@ -807,7 +859,7 @@ private fun Inspect(controller: CameraController) {
             for (row in TYPES.toList().chunked(3)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     row.forEach { t ->
-                        PickChip(t.label, t in activeTypes, BLUE, !sweeping, Modifier.weight(1f)) {
+                        PickChip(t.label, t in activeTypes, BLUE, !sweeping && !lighting.surface, Modifier.weight(1f)) {
                             if (t !in activeTypes || activeTypes.size > 1) {
                                 activeTypes = if (t in activeTypes) activeTypes - t else activeTypes + t
                                 Prefs.setActiveTypes(context, activeTypes)
@@ -933,7 +985,7 @@ private fun Inspect(controller: CameraController) {
                                 text = label,
                                 selected = pick == i,
                                 accent = if (i == 0) OK else BAD,
-                                enabled = !sweeping,
+                                enabled = !sweeping && (!lighting.surface || i == 0 || TYPES.getOrNull(i-1) == DefectType.SCRATCH),
                                 modifier = Modifier.weight(1f)
                             ) { pick = i }
                         }
@@ -1092,7 +1144,7 @@ private fun Inspect(controller: CameraController) {
                     controller.updateManual(settings)
                 }
                 val focusHi = if (caps.minFocusDistance > 0f) caps.minFocusDistance else 1f
-                val focusDistance = settings.focusDiopter
+                val focusDistance = if (settings.locked) settings.focusDiopter else applied.focusDiopter
                 Sld(
                     "수동 초점 (직접 움직일 때만 적용)",
                     when {
@@ -1100,10 +1152,10 @@ private fun Inspect(controller: CameraController) {
                         focusDistance > 0f -> "%.2f D".format(focusDistance)
                         else -> "무한대"
                     },
-                    focusDistance ?: 0f, 0f..focusHi, enabled = manualEnabled && caps.minFocusDistance > 0f
+                    focusDistance ?: 0f, 0f..focusHi, enabled = !sweeping && !savingInspection && !focusLocking &&
+                        !cameraBinding && previewStreaming && caps.supportsManualFocus
                 ) {
-                    settings = settings.copy(focusDiopter = it, focusControl = FocusControl.MANUAL)
-                    controller.updateManual(settings)
+                    applyManualFocus(it)
                 }
 
                 OutlinedTextField(
@@ -1124,6 +1176,11 @@ private fun Inspect(controller: CameraController) {
             }
         }
     }
+    if (showManualFocus && caps.supportsManualFocus) ManualFocusSheet(
+        manualDistance, caps.minFocusDistance, live.focus, focusPeak,
+        settings.focusControl == FocusControl.MANUAL && applied.focusHeld(settings, caps), focusError,
+        onDistance = { applyManualFocus(it) }, onApply = { applyManualFocus(manualDistance) },
+        onDismiss = { showManualFocus = false })
     if (resetType != null || resetAll) {
         val targets = if (resetAll) TYPES.toSet() else setOfNotNull(resetType)
         AlertDialog(onDismissRequest = { resetType = null; resetAll = false },
@@ -1131,7 +1188,7 @@ private fun Inspect(controller: CameraController) {
             text = { Text("${targets.joinToString { it.label }}의 등록 샘플과 촬영 기준을 삭제합니다. 저장된 이미지·CSV는 유지됩니다.") },
             confirmButton = { TextButton(onClick = {
                 targets.forEach { t ->
-                    DefectModel.save(context, t, DefectModel()); Prefs.setModelProfile(context, t, null)
+                    DefectModel.save(context, t, DefectModel(), lighting); Prefs.setModelProfile(context, t, null, lighting)
                     models = models + (t to DefectModel()); modelProfiles = modelProfiles + (t to null)
                 }
                 result = null; msg = "선택한 검사 기준을 초기화했습니다"; resetType = null; resetAll = false
@@ -1285,16 +1342,23 @@ private fun HelpOverlay(inspectSec: Int, onClose: () -> Unit) {
         ) {
             Text("사용 순서", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Color.White)
             listOf(
-                "1. 폰과 조명을 고정한다. 작은 차광 후드로 시작해도 된다",
-                "2. 어두운 검사면을 눌러 노란 영역을 맞춘다. 밝은 띠·손가락을 피한다",
-                "3. 「현재 초점 고정」 — 잠금 확인 후 같은 거리에서 검사한다",
-                "4. 「샘플 등록」에서 양품을 " + DefectModel.MIN_GOOD + "개 등록한다",
-                "5. 유형별 불량도 " + DefectModel.MIN_BAD + "개씩 등록하면 경계가 정확해진다",
+                "1. 폰과 조명을 고정해주세요. 검사 중에는 같은 거리를 유지해주세요",
+                "2. 기본은 「암시야」, 약한 표면 반사로 선을 볼 때는 「표면광 스크래치」를 선택해주세요",
+                "3. 「현재 초점 고정」 또는 「수동 초점」으로 맞춘 뒤 적용 확인을 기다려주세요",
+                "4. 「샘플 등록」에서 이 조명 모드의 양품을 " + DefectModel.MIN_GOOD + "개 등록해주세요",
+                "5. 확인된 불량도 유형별로 " + DefectModel.MIN_BAD + "개씩 등록해주세요",
                 "6. 「검사로 돌아가기」 → 「검사 시작 (" + inspectSec + "초)」",
                 "",
-                "등록과 검사 모두 그 시간 동안 프리즘을 천천히 돌린다.",
-                "돌리는 동안의 유형별 최고점으로 판정한다.",
+                "등록과 검사 모두 그 시간 동안 프리즘을 천천히 돌려주세요.",
+                "돌리는 동안의 유형별 최고점으로 판정합니다.",
             ).forEach { Text(it, fontSize = 14.sp, color = Color.White, lineHeight = 20.sp) }
+            Text("수동 초점: 먼저 프리즘 모서리나 검사면과 같은 거리에 둔 작은 글씨를 보고 맞춰주세요. " +
+                "광학면에 글씨나 테이프를 붙이지 마세요. 선명도 수치는 반사와 노이즈에도 변하므로 화면과 함께 확인해주세요. " +
+                "어느 위치에서도 흐리면 폰을 조금 멀리 옮겨 최단 촬영거리 밖에서 다시 맞춰주세요.",
+                fontSize = 12.sp, color = DIM, lineHeight = 18.sp)
+            Text("표면광 스크래치: 표면에 약한 빛이 걸리도록 각도를 조절해주세요. 하얗게 날아간 띠·손가락은 검사 영역에서 제외해주세요. " +
+                "암시야와 기준을 따로 저장합니다. 가는 반사선도 점수에 영향을 줄 수 있으므로 같은 빛에서 양품·불량을 확인해주세요.",
+                fontSize = 12.sp, color = DIM, lineHeight = 18.sp)
             Text(
                 "왜 돌리는가 — 결함은 각도가 맞을 때만 빛난다. 스크래치는 특히 심해서 " +
                     "한 각도로 고정해 찍으면 그냥 놓친다. 검사원이 손으로 기울여 보는 것과 같은 이유다.",
@@ -1422,7 +1486,8 @@ private fun buildCsvRow(
 }
 
 private fun captureProfile(controller: CameraController, settings: ManualSettings, caps: CameraCaps,
-                           width: Int, height: Int, roiSize: Float, autoTrack: Boolean): String = CalibrationProfile.key(
+                           width: Int, height: Int, roiSize: Float, autoTrack: Boolean,
+                           lighting: InspectionLighting): String = lighting.profile(CalibrationProfile.key(
     android.os.Build.MANUFACTURER + "/" + android.os.Build.MODEL, caps.cameraId, width, height,
     settings.iso, settings.exposureNs, settings.focusDiopter, settings.zoom, controller.whiteBalanceProfile, roiSize, autoTrack,
-    if (caps.supportsAutoFocus) settings.focusControl.key + settings.focusLockId else "fixed")
+    if (caps.supportsAutoFocus) settings.focusControl.key + settings.focusLockId else "fixed"))

@@ -104,17 +104,17 @@ data class DefectModel(
             return maxOf(sqrt(x.sumOf { (it - m) * (it - m) } / (x.size - 1)), 1.0)
         }
 
-        fun load(context: Context, type: DefectType): DefectModel {
+        fun load(context: Context, type: DefectType, lighting: InspectionLighting = InspectionLighting.DARK_FIELD): DefectModel {
             val p = context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
-            fun read(k: String) = (p.getString("m_${type.key}_$k", "") ?: "")
+            fun read(k: String) = (p.getString("m_${lighting.storageKey(type)}_$k", "") ?: "")
                 .split(",").mapNotNull { it.trim().toDoubleOrNull() }
             return DefectModel(read("good"), read("bad"))
         }
 
-        fun save(context: Context, type: DefectType, m: DefectModel) {
+        fun save(context: Context, type: DefectType, m: DefectModel, lighting: InspectionLighting = InspectionLighting.DARK_FIELD) {
             context.getSharedPreferences(PREF, Context.MODE_PRIVATE).edit()
-                .putString("m_${type.key}_good", m.good.joinToString(","))
-                .putString("m_${type.key}_bad", m.bad.joinToString(","))
+                .putString("m_${lighting.storageKey(type)}_good", m.good.joinToString(","))
+                .putString("m_${lighting.storageKey(type)}_bad", m.bad.joinToString(","))
                 .apply()
         }
     }

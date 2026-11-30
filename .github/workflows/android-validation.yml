@@ -17,6 +17,12 @@ jobs:
   published-apk:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        camera: [virtualscene, emulated]
+    env:
+      VALIDATION_CAMERA: ${{ matrix.camera }}
     steps:
       - uses: actions/checkout@v4
       - name: Select published version
@@ -87,12 +93,12 @@ jobs:
             echo '::error title=Android acceleration::Hosted runner cannot use the Android accelerator'
             exit 1
           fi
-          "$ANDROID_HOME/emulator/emulator" -avd PrismValidation -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect -memory 3072 -cores 2 -camera-back virtualscene -camera-front none -skin 720x1280 -dpi-device 280 > out/android-validation/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd PrismValidation -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -accel on -gpu swiftshader_indirect -memory 3072 -cores 2 -camera-back "$VALIDATION_CAMERA" -camera-front none -skin 720x1280 -dpi-device 280 > out/android-validation/emulator.log 2>&1 &
       - name: Verify exact download APK and run Android tests
         run: python3 scripts/validate_android_apk.py
       - name: Upload test evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: published-apk-validation
+          name: published-apk-validation-${{ matrix.camera }}
           path: out/android-validation/

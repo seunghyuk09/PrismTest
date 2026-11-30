@@ -66,7 +66,8 @@ object EvidenceImages {
         canvas.drawText("${result.type.label} · ${result.verdict.label} · 점수 ${String.format(Locale.US, "%.2f", result.score)}", x, h + line, paint)
         paint.typeface = Typeface.DEFAULT; paint.textSize = font * .8f; paint.color = Color.WHITE
         val lines = listOf(
-            if (result.validPeak) "${record.face.label} · 해당 유형의 최고 점수 장면" else "진단용 장면 · 유효한 최고 점수 영상 없음",
+            if (result.validPeak) "${record.face.label} · ${InspectionLighting.of(record.lighting).label} · 최고 점수 장면"
+                else "${InspectionLighting.of(record.lighting).label} · 진단용 장면 · 유효 영상 없음",
             if (result.type == DefectType.DIG) "후보 ${minOf(frame.stats.dig.spots.size, MAX_DIG_MARKERS)}곳 표시 · 1–3 빨강 / 4–6 주황 / 7–10 노랑"
                 else "사각형 = 점수 분석 영역 · 개별 결함 위치는 산출하지 않음",
             record.issue?.let { "재확인: $it" } ?: "전체 검사: ${record.verdict.label} · ${frame.capturedAt}",

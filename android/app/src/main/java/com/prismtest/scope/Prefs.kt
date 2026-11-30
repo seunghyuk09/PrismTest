@@ -35,6 +35,9 @@ object Prefs {
     fun captureQuality(c: Context) = CaptureQuality.of(p(c).getString("capture_quality", null))
     fun setCaptureQuality(c: Context, v: CaptureQuality) = p(c).edit().putString("capture_quality", v.key).apply()
 
+    fun lighting(c: Context) = InspectionLighting.of(p(c).getString("inspection_lighting", null))
+    fun setLighting(c: Context, v: InspectionLighting) = p(c).edit().putString("inspection_lighting", v.key).apply()
+
     fun activeTypes(c: Context): Set<DefectType> {
         val keys = p(c).getStringSet("active_types_v1", null) ?: setOf(DefectType.DIG.key)
         return DefectType.values().filter { it.key in keys }.toSet().ifEmpty { setOf(DefectType.DIG) }
@@ -42,10 +45,11 @@ object Prefs {
     fun setActiveTypes(c: Context, types: Set<DefectType>) =
         p(c).edit().putStringSet("active_types_v1", types.map { it.key }.toSet()).apply()
 
-    fun modelProfile(c: Context, type: DefectType): String? = p(c).getString("profile_${type.key}", null)
-    fun setModelProfile(c: Context, type: DefectType, profile: String?) =
+    fun modelProfile(c: Context, type: DefectType, lighting: InspectionLighting = InspectionLighting.DARK_FIELD): String? =
+        p(c).getString("profile_${lighting.storageKey(type)}", null)
+    fun setModelProfile(c: Context, type: DefectType, profile: String?, lighting: InspectionLighting = InspectionLighting.DARK_FIELD) =
         p(c).edit().apply {
-            if (profile == null) remove("profile_${type.key}") else putString("profile_${type.key}", profile)
+            if (profile == null) remove("profile_${lighting.storageKey(type)}") else putString("profile_${lighting.storageKey(type)}", profile)
         }.apply()
 
     /** 어느 면을 봤는지. 판정에는 쓰지 않고 CSV 에만 남긴다 — 아직 면별 기준이 없다. */

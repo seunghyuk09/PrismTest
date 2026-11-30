@@ -43,4 +43,16 @@ class InspectionJsonTest {
         assertEquals("glare", json.getString("issue")); assertFalse(t.getBoolean("valid_peak"))
         assertEquals("RECHECK", t.getString("verdict")); assertEquals(99, t.getJSONObject("frame").getLong("camera_timestamp_ns"))
     }
+    @Test fun surfaceProtocolAndLineFeaturesAreAuditableWithoutClaimingScratchLocations() {
+        val evidence = frame(789, .3f).let { it.copy(stats = it.stats.copy(surfaceScratch = SurfaceScratchResult(8.0, 9.0, 20))) }
+        val json = InspectionJson.encode(record(listOf(result(DefectType.SCRATCH, evidence)))
+            .copy(lighting = InspectionLighting.SURFACE_SCRATCH.key), emptyMap())
+        assertEquals("surface-scratch-v1", json.getString("lighting_mode"))
+        val t = json.getJSONArray("types").getJSONObject(0)
+        assertEquals("analysis_roi_only", t.getString("location_mode"))
+        val feature = t.getJSONObject("frame").getJSONObject("surface_scratch")
+        assertEquals("ridge-v1", feature.getString("detector"))
+        assertEquals(8.0, feature.getDouble("score"), 0.0)
+        assertEquals(20, feature.getInt("supported_pixels"))
+    }
 }

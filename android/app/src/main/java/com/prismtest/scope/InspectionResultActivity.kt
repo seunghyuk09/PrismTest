@@ -103,7 +103,8 @@ private fun InspectionResultScreen(reportUri: String, onClose: () -> Unit) {
             Text("전체: ${r.optString("verdict_label")} · ${r.optString("face_label")}",
                 fontSize = 19.sp, fontWeight = FontWeight.Bold, color = resultColor(r.optString("verdict")))
             if (!r.isNull("issue")) Text(r.optString("issue"), color = Color(0xFFFFC857), fontSize = 13.sp)
-            Text(r.optString("completed_at"), fontSize = 12.sp, color = Color(0xFFA6B7C3))
+            Text("${InspectionLighting.of(r.optString("lighting_mode")).label} · ${r.optString("completed_at")}",
+                fontSize = 12.sp, color = Color(0xFFA6B7C3))
         }
         if (types != null) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {

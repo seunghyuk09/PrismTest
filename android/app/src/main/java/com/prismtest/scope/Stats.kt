@@ -50,6 +50,7 @@ data class RoiStats(
     val focus: Double,
     val pixels: Int,
     val dig: DigResult = DigResult(),
+    val surfaceScratch: SurfaceScratchResult? = null,
 ) {
     companion object {
         val EMPTY = RoiStats(0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0)
@@ -187,7 +188,7 @@ object Stats {
         )
     }
 
-    fun analyze(image: ImageProxy, roi: Roi, step: Int = 2): RoiStats {
+    fun analyze(image: ImageProxy, roi: Roi, step: Int = 2, surfaceScratch: Boolean = false): RoiStats {
         val plane = image.planes[0]
         val buf = plane.buffer
         val rowStride = plane.rowStride
@@ -312,8 +313,10 @@ object Stats {
             satRatio = sat.toDouble() / n,
             focus = if (lapN > 0) lapSum / lapN else 0.0,
             pixels = n,
-            dig = NativeDig.detect(buf, offset, rowStride, pixStride, l, t, r - l + 1, b - t + 1,
+            dig = if (surfaceScratch) DigResult() else NativeDig.detect(buf, offset, rowStride, pixStride, l, t, r - l + 1, b - t + 1,
                                    w, h, image.imageInfo.rotationDegrees),
+            surfaceScratch = if (surfaceScratch) NativeScratch.detect(buf,
+                offset + t * rowStride + l * pixStride, rowStride, pixStride, r-l+1, b-t+1) else null,
         )
     }
 }

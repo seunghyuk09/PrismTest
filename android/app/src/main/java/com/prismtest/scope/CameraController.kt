@@ -91,6 +91,7 @@ data class CameraCaps(
     val supportsManualPostProcessing: Boolean = false,
     val supportsAutoFocus: Boolean = false,
     val supportsContinuousFocus: Boolean = false,
+    val supportsManualFocus: Boolean = false,
     val boundQuality: CaptureQuality = CaptureQuality.FHD,
     val previewWidth: Int = 0,
     val previewHeight: Int = 0,
@@ -570,6 +571,9 @@ class CameraController(
                     ?.contains(CaptureRequest.CONTROL_AF_MODE_AUTO) == true, minimumDistance),
             supportsContinuousFocus = info.getCameraCharacteristic(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
                 ?.contains(CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE) == true,
+            supportsManualFocus = minimumDistance?.let { it > 0f } == true &&
+                info.getCameraCharacteristic(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
+                    ?.contains(CaptureRequest.CONTROL_AF_MODE_OFF) == true,
         )
     }
 

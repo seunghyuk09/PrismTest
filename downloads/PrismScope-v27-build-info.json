@@ -1,0 +1,75 @@
+{
+  "package": "com.prismtest.scope",
+  "version": "0.1.27",
+  "versionCode": 27,
+  "release_stage": "candidate",
+  "apk_file": "PrismScope-v27-surface-focus-candidate1.apk",
+  "apk_bytes": 22655908,
+  "apk_sha256": "0487884d803a4953c990d73e5c9c05208143d3eac6b6c85a1705c17dd8ff989a",
+  "signer_sha256": "a45a9748c46959fe332d743fe7f9af7b63638a97385b9da2e2ca006b99b83de5",
+  "base_commit": "690fd38034cef01ca96a1bdf57027c6c1ee61ee0",
+  "source_note": "Application source and candidate APK are committed together. Promotion copies identical tested bytes.",
+  "jvm_tests": {
+    "tests": 76,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "manual_focus": {
+    "starts_before_af_lock": true,
+    "af_failure_recovery": true,
+    "capture_result_acknowledgement": true,
+    "scope": "Explicit lens adjustment. Actual distance must match before inspection can start. Sharpness is relative guidance, not automatic focus selection or a physical depth measurement."
+  },
+  "surface_scratch": {
+    "protocol": "surface-scratch-v1",
+    "detector": "ridge-v1",
+    "separate_calibration": true,
+    "source_pixels": "No resampling before local bright/dark line extraction.",
+    "scope": "Line evidence, including possible narrow reflections. No physical-width measurement or individual scratch coordinates. Not an internal-haze detector."
+  },
+  "native_host_tests": {
+    "execution": "passed",
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "cases": [
+      "uniform",
+      "gradient",
+      "bright/dark narrow lines",
+      "diagonal lines",
+      "padded pixel strides",
+      "isolated dot",
+      "broad edge",
+      "clipped line",
+      "small bounds",
+      "full 3840x2160"
+    ],
+    "scope": "Synthetic behavior and memory safety; not optical detection accuracy or phone performance."
+  },
+  "compatibility_note": "Dark-field scoring, stored criteria, color PNG, HD/FHD/QHD/4K and final top-10 dig marker colors are retained.",
+  "android_instrumentation": {
+    "execution": "pending",
+    "planned_executions": 20,
+    "planned_unique_tests": 16,
+    "workflow": ".github/workflows/android-validation.yml",
+    "environments": {
+      "virtualscene": {
+        "planned_tests": 14,
+        "lens": "fixed"
+      },
+      "emulated": {
+        "planned_tests": 6,
+        "lens": "movable; AF failure fixture"
+      }
+    },
+    "scope": "Android API 30 with KVM. Software camera negotiation and control, not real-phone sharpness or defect accuracy."
+  },
+  "physical_camera_tested": false,
+  "physical_defect_accuracy_tested": false
+}

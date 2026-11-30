@@ -23,6 +23,7 @@ object InspectionJson {
             .put("verdict", record.verdict.name).put("verdict_label", record.verdict.label)
             .put("issue", nullable(record.issue)).put("valid_frames", record.validFrames).put("motion", record.motion)
             .put("coordinate_space", "Normalized saved display frame, before the annotated image footer; live captures retain the full source frame. Not millimetres.")
+            .put("lighting_mode", record.lighting)
             .put("scope_note", "Each type retains its own peak frame. Dig circles are candidates, not confirmed defect identities. Other types show only the analysis ROI. Different angles are not merged.")
             .put("types", JSONArray(record.types.map { result ->
                 val type = JSONObject().put("key", result.type.key).put("label", result.type.label)
@@ -45,6 +46,9 @@ object InspectionJson {
                         .put("roi_xyxy", JSONArray(listOf(roi.left, roi.top, roi.right, roi.bottom)))
                         .put("median", f.stats.median).put("sat_ratio", f.stats.satRatio)
                         .put("dig_masked_fraction", f.stats.dig.maskedFraction).put("dig_score", f.stats.dig.score)
+                        .put("surface_scratch", f.stats.surfaceScratch?.let { s -> JSONObject()
+                            .put("detector", "ridge-v1").put("score", s.score).put("peak_contrast", s.peakContrast)
+                            .put("supported_pixels", s.supportedPixels) } ?: JSONObject.NULL)
                         .put("iso", nullable(f.camera.iso)).put("exposure_ns", nullable(f.camera.exposureNs))
                         .put("focus_diopter", nullable(f.camera.focusDiopter)).put("zoom", f.settings.zoom)
                         .put("focus_control", f.settings.focusControl.key)

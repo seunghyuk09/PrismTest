@@ -32,11 +32,14 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     published = json.loads((ROOT / 'downloads/latest-android.json').read_text())
     version = published['version_code']
+    camera_backend = os.environ.get('VALIDATION_CAMERA', 'virtualscene')
+    assert camera_backend in ('virtualscene', 'emulated'), 'Unknown validation camera'
     info = json.loads((ROOT / 'downloads' / published['build_info']).read_text())
     apk = ROOT / 'downloads' / published['apk']
     test_apk = ROOT / 'android/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk'
     report = {'status': 'running', 'version_code': version, 'apk_sha256': digest(apk),
-              'test_apk_sha256': digest(test_apk), 'physical_camera_tested': False, 'runs': []}
+              'test_apk_sha256': digest(test_apk), 'physical_camera_tested': False,
+              'camera_backend': camera_backend, 'runs': []}
     try:
         assert report['apk_sha256'] == info['apk_sha256'], 'Download APK hash mismatch'
         adb('wait-for-device', timeout=120)
@@ -60,9 +63,13 @@ def main():
         package_info = adb('shell', 'dumpsys', 'package', PACKAGE)
         assert re.search(rf'versionCode={version}\b', package_info), 'Wrong installed version'
         report['installed_apk_sha256'] = installed_hash
-        for class_name, expected, permission in [('InspectionStorageTest', 7, 'revoke'),
-                                                 ('CameraFocusTest', 2, 'grant'),
-                                                 ('CameraQualityTest', 1, 'grant')]:
+        suites = [('SurfaceInspectionAndroidTest', 4, 'revoke')]
+        if camera_backend == 'virtualscene':
+            suites += [('InspectionStorageTest', 7, 'revoke'), ('CameraFocusTest', 2, 'grant'),
+                       ('CameraQualityTest', 1, 'grant')]
+        else:
+            suites += [('CameraSurfaceFocusTest', 2, 'grant')]
+        for class_name, expected, permission in suites:
             adb('shell', 'pm', permission, PACKAGE, 'android.permission.CAMERA')
             output = adb('shell', 'am', 'instrument', '-w', '-r', '-e', 'class',
                          PACKAGE + '.' + class_name,
@@ -124,7 +131,7 @@ def main():
                 if report.get('error'):
                     summary.write('\nError: ' + report['error'] + '\n')
             message = (report.get('diagnostics') or
-                       f"Passed {report.get('tests_passed', 0)} Android tests against APK SHA256 {report['apk_sha256']}\n" +
+                       f"Passed {report.get('tests_passed', 0)} Android tests against APK SHA256 {report['apk_sha256']} ({camera_backend})\n" +
                        '\n'.join(report.get('camera_focus', [])[-6:]))
             message = message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
             level = 'error' if report['status'] == 'failed' else 'notice'

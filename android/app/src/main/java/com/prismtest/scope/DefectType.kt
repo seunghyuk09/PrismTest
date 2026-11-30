@@ -36,7 +36,7 @@ enum class DefectType(
         // 작고 밝은 점: 최대값이 상위 1%보다 튀어나오고, 선형이 아니다
         WHITE -> s.spot * (1.0 - s.linearity)
         // 선: 대비가 있고 선형이다
-        SCRATCH -> s.contrast * s.linearity
+        SCRATCH -> s.surfaceScratch?.score ?: (s.contrast * s.linearity)
         // 빛을 막는 것: 아래쪽 대비로만 보인다
         BLACK -> s.darkContrast
         DIG -> s.dig.score

@@ -103,4 +103,5 @@ data class InspectionRecord(val id: String, val startedAt: String, val completed
     val profile: String, val verdict: Verdict, val issue: String?, val validFrames: Int,
     val motion: Double, val types: List<InspectionTypeResult>,
     val requestedQuality: String = CaptureQuality.FHD.key,
-    val boundQuality: String = CaptureQuality.FHD.key)
+    val boundQuality: String = CaptureQuality.FHD.key,
+    val lighting: String = InspectionLighting.DARK_FIELD.key)
