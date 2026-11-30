@@ -2,21 +2,32 @@
 
 ## 📱 안드로이드 앱 다운로드
 
-**[APK v27 다운로드 — 수동 표면 초점 · 표면광 스크래치](https://github.com/seunghyuk09/PrismTest/raw/refs/heads/claude/transparent-prism-surface-inspection-1s9537/downloads/PrismScope-v27-surface-focus.apk)** · 약 23 MB
+**[APK v28 다운로드 — 불량 종류별 실시간·저장 표시](https://github.com/seunghyuk09/PrismTest/raw/refs/heads/claude/transparent-prism-surface-inspection-1s9537/downloads/PrismScope-v28-type-markers.apk)** · 약 23 MB
 
-자동초점이 배경으로 빠지거나 실패해도 **수동 초점**에서 슬라이더와 **먼 쪽 − / 가까운 쪽 +**로 직접 조절할 수 있습니다. 실제 렌즈 위치가 적용됐는지 확인하며, 조절창이 프리뷰를 어둡게 하지 않습니다.
+**암시야 → 검사 유형에서 스크래치·안개불량 등을 켜주세요.** 기존 선택을 유지하므로 디그만 켜져 있었다면 새 유형을 직접 선택해야 합니다. 선택한 유형만 화면과 저장 사진에 표시합니다.
 
-표면에 약하게 빛이 걸릴 때 잘 보이는 선은 **표면광 스크래치** 모드로 확인해주세요. 밝거나 어두운 가는 선의 국소 대비와 연속성을 분석하며, 암시야와 별개의 기준을 저장합니다. **이 모드에서는 같은 촬영 조건의 양품·스크래치 불량을 새로 등록해주세요.** 기존 암시야 기준은 유지합니다. 하얗게 날아간 반사와 손가락은 검사 영역에서 빼주세요.
+| 유형 | 표시 |
+|---|---|
+| 디그 | 원 |
+| 스크래치 | 선 |
+| 안개불량 | 반투명 음영·점선 외곽 |
+| 흰색 이물 | 마름모 |
+| 검정 이물 | × |
+| 표면 얼룩 | 둥근 사각형 |
 
-컬러 원본·표시 PNG 자동 저장, HD/FHD/QHD/4K 선택, 디그 최종 후보 **1–3 빨강 / 4–6 주황 / 7–10 노랑**, 11번 이후 숨김을 유지합니다.
+최종 사진은 유형별 **1–3 빨강 / 4–6 주황 / 7–10 노랑**, 11번 이후 숨김을 적용합니다. 각 유형의 실제 최고 점수 프레임에 그 장면의 위치만 표시합니다. 컬러 원본·표시 PNG 자동 저장, 수동 초점, HD/FHD/QHD/4K 선택도 사용할 수 있습니다.
 
-단위 테스트 **76개**, 네이티브 합성 영상·메모리 오류 검사, 두 Android 가상 카메라에서 **20회 실행(16개 고유 시험)**이 통과했습니다. [실행 기록](https://github.com/seunghyuk09/PrismTest/actions/runs/46370530573)과 같은 APK를 재빌드 없이 배포합니다. AF 실패 후 수동 조절·유지·해제·해상도 변경 후 재설정, 실시간 표면광 분석과 저장을 확인했습니다. 실제 폰의 광학 선명도·미세 스크래치 검출률은 실물 검증이 필요합니다.
+**안개불량은 새 기준으로 양품 5개·불량 3개 이상을 등록해주세요.** 기존 유형의 점수와 기준은 유지합니다. 표시 모양은 선택한 유형의 후보이며 먼지/디그, 표면 얼룩/내부 안개를 영상 한 장으로 확정 구분하지는 않습니다. 전체가 균일하게 흐린 경우는 별도 기준 영상 대조가 필요합니다.
 
-[사용 순서와 검증 범위](docs/surface-focus-v27.md) · [APK 빌드 정보](downloads/PrismScope-v27-build-info.json) · [컬러·4K](docs/color-4k-v24.md) · [후보 색상](docs/ranked-markers-v26.md)
+단위시험 **84개**, 네이티브 합성 영상·메모리 오류 검사, 두 Android 가상 카메라에서 **31회 실행(22개 고유 시험)**이 통과했습니다. [실행 기록](https://github.com/seunghyuk09/PrismTest/actions/runs/46375231959)과 같은 APK를 재빌드 없이 배포합니다. 좌표·표시 픽셀·10곳 제한·순위 색상·컬러 저장·범례·실시간 유형 선택과 기존 카메라 흐름을 확인했습니다. 실물 불량의 검출률과 실제 폰의 광학 선명도는 별도 확인이 필요합니다.
+
+[표시 방법과 검증 범위](docs/type-markers-v28.md) · [APK 빌드 정보](downloads/PrismScope-v28-build-info.json) · [수동 초점](docs/surface-focus-v27.md) · [컬러·4K](docs/color-4k-v24.md)
 
 ---
 
 **스마트폰 카메라로 투명 프리즘을 검사하는 시스템** — 조명·차광 보조 지그 + 안드로이드 앱.
+
+**v28:** 실시간 화면·저장 사진에 선택한 불량 유형별 후보를 다른 모양으로 표시합니다. 스크래치 선, 안개 영역, 이물 기호와 새 안개 검사 유형을 추가했습니다.
 
 **v27:** 자동초점 실패 후에도 직접 조절하는 수동 표면 초점과, 약한 반사광에서 가는 선을 분석하는 표면광 스크래치 모드를 추가했습니다. 두 조명의 기준을 별도로 저장합니다.
 
@@ -46,7 +57,7 @@
 육안검사에서 하던 동작 그대로이고, 앱은 그동안 본 것을
 **유형별 수치와 판정**으로 남긴다.
 
-- 앱 다운로드: [APK v27](https://github.com/seunghyuk09/PrismTest/raw/refs/heads/claude/transparent-prism-surface-inspection-1s9537/downloads/PrismScope-v27-surface-focus.apk)
+- 앱 다운로드: [APK v28](https://github.com/seunghyuk09/PrismTest/raw/refs/heads/claude/transparent-prism-surface-inspection-1s9537/downloads/PrismScope-v28-type-markers.apk)
 - 사용법: [`docs/user-manual.md`](docs/user-manual.md)
 
 ---

@@ -2,8 +2,8 @@
   "package": "com.prismtest.scope",
   "version": "0.1.28",
   "versionCode": 28,
-  "release_stage": "candidate",
-  "apk_file": "PrismScope-v28-type-markers-candidate1.apk",
+  "release_stage": "validated",
+  "apk_file": "PrismScope-v28-type-markers.apk",
   "apk_bytes": 22758804,
   "apk_sha256": "90698deb042bddc3e18776425e0e71773cb0cccde406b12be0575ae0a0386908",
   "signer_sha256": "a45a9748c46959fe332d743fe7f9af7b63638a97385b9da2e2ca006b99b83de5",
@@ -65,7 +65,7 @@
   },
   "compatibility_note": "Existing scores and model profiles remain unchanged. Haze is a sixth independent type. New CSV schema is prismscope_log_v4.csv. Manual focus, color PNG, HD/FHD/QHD/4K and old saved-image legends remain available.",
   "android_instrumentation": {
-    "execution": "pending",
+    "execution": "passed",
     "planned_executions": 31,
     "planned_unique_tests": 22,
     "workflow": ".github/workflows/android-validation.yml",
@@ -79,7 +79,40 @@
         "lens": "movable; AF failure fixture"
       }
     },
-    "scope": "Android API 30 with KVM. JNI geometry, actual Canvas pixels, top-ten marker limits/colors, color save/open/legend and live type selection, plus camera and focus regression tests."
+    "scope": "Android API 30 with KVM. JNI geometry, actual Canvas pixels, top-ten marker limits/colors, color save/open/legend and live type selection, plus camera and focus regression tests.",
+    "tests_passed": 31,
+    "unique_tests": 22,
+    "workflow_run_url": "https://github.com/seunghyuk09/PrismTest/actions/runs/46375231959",
+    "workflow_run_id": 46375231959,
+    "validated_source_commit": "f9f78ed",
+    "installed_apk_sha256": "90698deb042bddc3e18776425e0e71773cb0cccde406b12be0575ae0a0386908",
+    "candidate_name": "PrismScope-v28-type-markers-candidate1.apk",
+    "validated_date": "2026-11-30 Asia/Seoul",
+    "promotion": "Official download renames the identical tested APK without rebuilding.",
+    "runs": [
+      {
+        "camera_backend": "virtualscene",
+        "tests_passed": 20,
+        "job_url": "https://github.com/seunghyuk09/PrismTest/actions/runs/46375231959/job/141701085132",
+        "installed_apk_sha256": "90698deb042bddc3e18776425e0e71773cb0cccde406b12be0575ae0a0386908"
+      },
+      {
+        "camera_backend": "emulated",
+        "tests_passed": 11,
+        "job_url": "https://github.com/seunghyuk09/PrismTest/actions/runs/46375231959/job/141701084789",
+        "installed_apk_sha256": "90698deb042bddc3e18776425e0e71773cb0cccde406b12be0575ae0a0386908"
+      }
+    ],
+    "artifact_names": [
+      "published-apk-validation-virtualscene",
+      "published-apk-validation-emulated"
+    ],
+    "artifact_sha256s": [
+      "1e839a4e9711ff53af9bdb66e61946af7404a973b8764ca398047c96ba0f84fd",
+      "bc85b887bda6c52d000f63dec4b4d240b48ffabff23c0560739d6b1ae6ee4612"
+    ],
+    "autofocus_success_exercised": false,
+    "manual_focus_after_af_failure_exercised": true
   },
   "physical_camera_tested": false,
   "physical_defect_accuracy_tested": false
