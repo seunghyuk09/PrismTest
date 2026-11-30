@@ -90,7 +90,7 @@ class CameraSurfaceFocusTest {
         Log.i("PrismFocus", "Manual UI test: AF-independent lens requests, fine movement, >5s hold, unlock and quality rebind passed")
     }
     @Test fun failedAutofocusCanRecoverThroughManualSurfaceFocus() = withCamera {
-        click("현재 초점 고정")
+        click("초점 다시 맞춤")
         await("emulated AF honestly reports failure") { list -> list.any {
             it.text?.toString()?.startsWith("초점이 잡히지 않았습니다") == true
         } }
