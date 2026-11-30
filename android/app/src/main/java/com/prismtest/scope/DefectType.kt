@@ -22,6 +22,7 @@ enum class DefectType(
     SCRATCH("scratch", "스크래치", "가늘고 긴 밝은 선"),
     BLACK("black", "검정 이물", "빛을 막아 검게 보이는 점"),
     DIG("dig_v1", "디그", "표면의 국소적인 점 손상 · 화면의 원은 의심 위치"),
+    HAZE("haze_v1", "안개불량", "국소 안개 후보 · 내부 여부·전체 흐림은 별도 확인이 필요합니다"),
     ;
 
     /**
@@ -40,6 +41,7 @@ enum class DefectType(
         // 빛을 막는 것: 아래쪽 대비로만 보인다
         BLACK -> s.darkContrast
         DIG -> s.dig.score
+        HAZE -> s.regions.score
     }
 
     companion object {

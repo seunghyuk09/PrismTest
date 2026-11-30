@@ -7,11 +7,11 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.camera.core.ImageProxy
 import java.util.Locale
-import kotlin.math.max
 
 object EvidenceImages {
     const val MAX_DIG_MARKERS = 10
     const val DIG_MARKER_STYLE = "rank-colors-top10-v1"
+    const val TYPE_MARKER_STYLE = DefectLocations.STYLE
 
     fun capture(image: ImageProxy, roi: Roi, stats: RoiStats, camera: AppliedCamera,
                 settings: ManualSettings, profile: String): EvidenceFrame {
@@ -43,19 +43,10 @@ object EvidenceImages {
         }
         val roi = frame.analysisBounds ?: RoiGeometry.display(frame.roi, frame.image.width, frame.image.height, frame.image.rotation)
         canvas.drawRect(roi.left * w, roi.top * h, roi.right * w, roi.bottom * h, paint)
-        if (result.type == DefectType.DIG) frame.stats.dig.spots.take(MAX_DIG_MARKERS).forEachIndexed { i, p ->
-            paint.color = when (i) {
-                in 0..2 -> Color.rgb(255, 59, 48)
-                in 3..5 -> Color.rgb(255, 149, 0)
-                else -> Color.rgb(255, 214, 10)
-            }
-            paint.style = Paint.Style.STROKE
-            val x = p.cx * w; val y = p.cy * h
-            val radius = max(w / 100f, max(p.rx * w, p.ry * h) + w / 250f)
-            canvas.drawCircle(x, y, radius, paint)
-            paint.style = Paint.Style.FILL; paint.textSize = font * .85f; paint.typeface = Typeface.DEFAULT_BOLD
-            canvas.drawText("${i + 1}", (x + radius + 2).coerceAtMost(w - font * 1.3f), y.coerceAtLeast(font), paint)
-        }
+        val saved=canvas.save();canvas.clipRect(0f,0f,w.toFloat(),h.toFloat())
+        CandidateOverlay.draw(canvas,android.graphics.RectF(0f,0f,w.toFloat(),h.toFloat()),
+            frame.stats,setOf(result.type),true,font*.85f,paint.strokeWidth)
+        canvas.restoreToCount(saved)
         paint.style = Paint.Style.FILL; paint.textSize = font; paint.typeface = Typeface.DEFAULT_BOLD
         paint.color = when (result.verdict) {
             Verdict.FAIL -> Color.rgb(255, 99, 115)
@@ -69,6 +60,8 @@ object EvidenceImages {
             if (result.validPeak) "${record.face.label} · ${InspectionLighting.of(record.lighting).label} · 최고 점수 장면"
                 else "${InspectionLighting.of(record.lighting).label} · 진단용 장면 · 유효 영상 없음",
             if (result.type == DefectType.DIG) "후보 ${minOf(frame.stats.dig.spots.size, MAX_DIG_MARKERS)}곳 표시 · 1–3 빨강 / 4–6 주황 / 7–10 노랑"
+                else if (DefectLocations.localized(result.type,frame.stats))
+                    "${DefectLocations.legend(result.type)} · 최대 10곳"
                 else "사각형 = 점수 분석 영역 · 개별 결함 위치는 산출하지 않음",
             record.issue?.let { "재확인: $it" } ?: "전체 검사: ${record.verdict.label} · ${frame.capturedAt}",
             record.id

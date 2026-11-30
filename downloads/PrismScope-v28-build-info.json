@@ -1,0 +1,86 @@
+{
+  "package": "com.prismtest.scope",
+  "version": "0.1.28",
+  "versionCode": 28,
+  "release_stage": "candidate",
+  "apk_file": "PrismScope-v28-type-markers-candidate1.apk",
+  "apk_bytes": 22758804,
+  "apk_sha256": "90698deb042bddc3e18776425e0e71773cb0cccde406b12be0575ae0a0386908",
+  "signer_sha256": "a45a9748c46959fe332d743fe7f9af7b63638a97385b9da2e2ca006b99b83de5",
+  "base_commit": "f858b95e2452561f434c4f29e8e8d12cfbad5c8b",
+  "source_note": "Application source and candidate APK are committed together. Promotion renames identical tested bytes without rebuilding.",
+  "jvm_tests": {
+    "tests": 84,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "native_abis": [
+    "arm64-v8a",
+    "x86_64"
+  ],
+  "type_markers": {
+    "style": "type-shapes-v1",
+    "selected_types_only": true,
+    "shapes": {
+      "dig_v1": "circle",
+      "scratch": "polyline",
+      "haze_v1": "shaded_polygon",
+      "white": "diamond",
+      "black": "cross",
+      "stain": "rounded_box"
+    },
+    "max_displayed_final_per_type": 10,
+    "rank_colors": {
+      "1-3": "#FF3B30",
+      "4-6": "#FF9500",
+      "7-10": "#FFD60A"
+    },
+    "frame_coordinates": "Normalized display coordinates of the owned full source frame, accounting for crop and rotation.",
+    "legacy_criteria_preserved": true,
+    "new_haze_model_key": "haze_v1",
+    "scope": "Candidate shape searches for selected types. Optical appearance does not establish dust versus dig or surface stain versus internal haze. Diffuse regions are approximate coarse-grid hulls. Uniform full-field haze needs a reference comparison. No physical size/depth or real-defect detection-rate claim."
+  },
+  "native_host_tests": {
+    "execution": "passed",
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "cases": [
+      "uniform",
+      "gradient",
+      "dot rejection",
+      "thin line rejection by haze",
+      "localized line vertices",
+      "sharp boundary rejection",
+      "soft diffuse region",
+      "clipped ROI",
+      "saturated illumination",
+      "dark compact region",
+      "row and pixel strides",
+      "4K coordinate bounds"
+    ],
+    "scope": "Synthetic algorithm and memory-safety cases, not physical inspection accuracy."
+  },
+  "compatibility_note": "Existing scores and model profiles remain unchanged. Haze is a sixth independent type. New CSV schema is prismscope_log_v4.csv. Manual focus, color PNG, HD/FHD/QHD/4K and old saved-image legends remain available.",
+  "android_instrumentation": {
+    "execution": "pending",
+    "planned_executions": 31,
+    "planned_unique_tests": 22,
+    "workflow": ".github/workflows/android-validation.yml",
+    "environments": {
+      "virtualscene": {
+        "planned_tests": 20,
+        "lens": "fixed"
+      },
+      "emulated": {
+        "planned_tests": 11,
+        "lens": "movable; AF failure fixture"
+      }
+    },
+    "scope": "Android API 30 with KVM. JNI geometry, actual Canvas pixels, top-ten marker limits/colors, color save/open/legend and live type selection, plus camera and focus regression tests."
+  },
+  "physical_camera_tested": false,
+  "physical_defect_accuracy_tested": false
+}

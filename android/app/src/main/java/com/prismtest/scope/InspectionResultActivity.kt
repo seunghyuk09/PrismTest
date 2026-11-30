@@ -135,7 +135,10 @@ private fun InspectionResultScreen(reportUri: String, onClose: () -> Unit) {
         if (error.isNotBlank()) Text(error, color = Color(0xFFFFC857), fontSize = 13.sp)
         Column(Modifier.heightIn(max = 100.dp).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(if (result?.optString("location_mode") == "dig_candidates")
+            Text(if (result?.optString("candidate_marker_style") == EvidenceImages.TYPE_MARKER_STYLE)
+                (DefectType.entries.firstOrNull { it.key==result.optString("key") }?.let { DefectLocations.legend(it) }
+                    ?: "유형별 후보 위치") + ". 1–3 빨강 · 4–6 주황 · 7–10 노랑, 최대 10곳입니다. 불량 확정이나 실제 크기를 뜻하지 않습니다."
+                else if (result?.optString("location_mode") == "dig_candidates")
                 if (result.optString("candidate_marker_style") == EvidenceImages.DIG_MARKER_STYLE)
                     "1–3번 빨강 · 4–6번 주황 · 7–10번 노랑. 후보 점수순으로 최대 10곳을 표시합니다. 원은 디그 후보 위치이며 실제 크기·확정을 뜻하지 않습니다."
                 else "원은 디그 후보 위치입니다. 1번은 점수가 가장 높은 후보이며 실제 디그 크기·확정을 뜻하지 않습니다."

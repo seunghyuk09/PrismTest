@@ -44,7 +44,7 @@ class InspectionDecisionTest {
         assertEquals(Verdict.NOT_READY, DefectModel().judge(0.0))
     }
     @Test fun newDigChannelHasItsOwnKey() {
-        assertEquals(5, DefectType.values().size)
+        assertEquals(6, DefectType.values().size)
         assertEquals("dig_v1", DefectType.DIG.key)
         assertNotEquals(DefectType.WHITE.key, DefectType.DIG.key)
     }

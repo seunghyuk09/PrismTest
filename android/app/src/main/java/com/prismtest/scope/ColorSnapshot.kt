@@ -58,9 +58,11 @@ object EvidenceCoordinates {
         val swap = rotation == 90 || rotation == 270
         val sx = if (swap) crop.height.toFloat() / height else crop.width.toFloat() / width
         val sy = if (swap) crop.width.toFloat() / width else crop.height.toFloat() / height
+        fun candidate(c: LocalizedCandidate)=DefectLocations.map(c) { x,y -> point(x,y,crop,width,height,rotation) }
         return stats.copy(dig = stats.dig.copy(spots = stats.dig.spots.map { spot ->
             val p = point(spot.cx, spot.cy, crop, width, height, rotation)
             spot.copy(cx = p.first, cy = p.second, rx = spot.rx * sx, ry = spot.ry * sy)
-        }))
+        }),scratchLocations=stats.scratchLocations.map(::candidate),
+            regions=stats.regions.copy(haze=stats.regions.haze.map(::candidate),dark=stats.regions.dark.map(::candidate)))
     }
 }

@@ -63,6 +63,9 @@ ScratchResult detect_surface_scratch(GrayView image) {
         sum += value * used; remaining -= used;
     }
     result.score = sum / count;
+    // Locations are a separate conservative candidate gate. The v27 calibrated
+    // feature above remains byte-for-byte the same computation.
+    result.lines = localize_lines(supported,w,h,margin,result.location_threshold);
     return result;
 }
 }

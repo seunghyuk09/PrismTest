@@ -21,8 +21,8 @@ object Store {
 
     private const val DIR_IMG = "Pictures/PrismScope"
     private const val DIR_DOC = "Documents/PrismScope"
-    // Preserve the old four-type CSV; never append a five-type row to its old header.
-    private const val CSV_NAME = "prismscope_log_v3.csv"
+    // Preserve earlier CSV schemas when adding the sixth inspection type.
+    private const val CSV_NAME = "prismscope_log_v4.csv"
 
     fun newInspectionId(): String = SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(Date()) +
         "_" + java.util.UUID.randomUUID().toString().take(8)

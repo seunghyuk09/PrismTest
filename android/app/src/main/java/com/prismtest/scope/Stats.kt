@@ -51,6 +51,9 @@ data class RoiStats(
     val pixels: Int,
     val dig: DigResult = DigResult(),
     val surfaceScratch: SurfaceScratchResult? = null,
+    val scratchLocations: List<LocalizedCandidate> = emptyList(),
+    val regions: RegionCandidates = RegionCandidates(),
+    val localizedTypes: Set<DefectType> = emptySet(),
 ) {
     companion object {
         val EMPTY = RoiStats(0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0)
@@ -188,7 +191,8 @@ object Stats {
         )
     }
 
-    fun analyze(image: ImageProxy, roi: Roi, step: Int = 2, surfaceScratch: Boolean = false): RoiStats {
+    fun analyze(image: ImageProxy, roi: Roi, step: Int = 2, surfaceScratch: Boolean = false,
+                localize: Set<DefectType> = emptySet()): RoiStats {
         val plane = image.planes[0]
         val buf = plane.buffer
         val rowStride = plane.rowStride
@@ -300,6 +304,14 @@ object Stats {
             y += step
         }
 
+        val types = if (surfaceScratch) setOf(DefectType.SCRATCH) else localize
+        val rw=r-l+1; val rh=b-t+1; val roiOffset=offset+t*rowStride+l*pixStride
+        val lines=if (DefectType.SCRATCH in types) NativeScratch.detect(buf,roiOffset,rowStride,pixStride,rw,rh) else null
+        fun mapped(p: LocalizedCandidate)=DefectLocations.fromRoi(p,bounds,w,h,image.imageInfo.rotationDegrees)
+        val regions=if (types.any { it in setOf(DefectType.HAZE,DefectType.STAIN,DefectType.BLACK) })
+            NativeRegions.detect(buf,roiOffset,rowStride,pixStride,rw,rh,
+                types.any { it==DefectType.HAZE || it==DefectType.STAIN },DefectType.BLACK in types)
+            else RegionCandidates()
         return RoiStats(
             median = median,
             p99 = p99,
@@ -313,10 +325,13 @@ object Stats {
             satRatio = sat.toDouble() / n,
             focus = if (lapN > 0) lapSum / lapN else 0.0,
             pixels = n,
+            // Preserve the existing dark-field glare mask even when its point overlay is off.
             dig = if (surfaceScratch) DigResult() else NativeDig.detect(buf, offset, rowStride, pixStride, l, t, r - l + 1, b - t + 1,
                                    w, h, image.imageInfo.rotationDegrees),
-            surfaceScratch = if (surfaceScratch) NativeScratch.detect(buf,
-                offset + t * rowStride + l * pixStride, rowStride, pixStride, r-l+1, b-t+1) else null,
+            surfaceScratch = if (surfaceScratch) lines else null,
+            scratchLocations = lines?.lines?.map(::mapped).orEmpty(),
+            regions = regions.copy(haze=regions.haze.map(::mapped),dark=regions.dark.map(::mapped)),
+            localizedTypes = types,
         )
     }
 }

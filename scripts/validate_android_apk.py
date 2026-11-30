@@ -63,10 +63,10 @@ def main():
         package_info = adb('shell', 'dumpsys', 'package', PACKAGE)
         assert re.search(rf'versionCode={version}\b', package_info), 'Wrong installed version'
         report['installed_apk_sha256'] = installed_hash
-        suites = [('SurfaceInspectionAndroidTest', 4, 'revoke')]
+        suites = [('SurfaceInspectionAndroidTest', 4, 'revoke'),('DefectMarkersAndroidTest',5,'revoke')]
         if camera_backend == 'virtualscene':
             suites += [('InspectionStorageTest', 7, 'revoke'), ('CameraFocusTest', 2, 'grant'),
-                       ('CameraQualityTest', 1, 'grant')]
+                       ('CameraQualityTest', 1, 'grant'),('CameraTypeOverlayTest',1,'grant')]
         else:
             suites += [('CameraSurfaceFocusTest', 2, 'grant')]
         for class_name, expected, permission in suites:

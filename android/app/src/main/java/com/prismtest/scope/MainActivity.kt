@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -377,9 +378,11 @@ private fun Inspect(controller: CameraController) {
                     }
 
                     val frameLighting = lighting
-                    val s = Stats.analyze(image, r, surfaceScratch = frameLighting.surface)
+                    val frameTypes = if (sweeping) sweepTypes else activeTypes
+                    val s = Stats.analyze(image, r, surfaceScratch = frameLighting.surface,localize = frameTypes)
                     if (captureQuality != requestedQuality || boxSize != requestedViewport) return@frame
                     if (lighting != frameLighting) return@frame
+                    if ((if (sweeping) sweepTypes else activeTypes) != frameTypes) return@frame
                     live = s
                     rateFrames++
                     val rateNow = SystemClock.elapsedRealtime()
@@ -612,25 +615,22 @@ private fun Inspect(controller: CameraController) {
                     if (tracked) "자동 추적 · ${(roi.size * 100).roundToInt()}%" else "추적 대기 — 프리즘을 비추세요"
                 } else "검사 영역 ${(roi.size * 100).roundToInt()}%"
                 drawContext.canvas.nativeCanvas.drawText(tag, left + 6f, top - 14f, labelPaint)
-                // These circles are localized scatter candidates, not confirmed material labels
-                // or physical dig diameters. They follow the same viewport as the analyzed pixels.
-                live.dig.spots.take(8).forEachIndexed { index, spot ->
-                    val x = rect[0] + spot.cx * rect[2]
-                    val y = rect[1] + spot.cy * rect[3]
-                    val radius = maxOf(12f, spot.rx * rect[2] + 7f, spot.ry * rect[3] + 7f)
-                    drawCircle(WARN, radius, Offset(x, y), style = Stroke(3f))
-                    drawContext.canvas.nativeCanvas.drawText("${index + 1}", x + radius, y, labelPaint)
+                clipRect {
+                    CandidateOverlay.draw(drawContext.canvas.nativeCanvas,
+                        android.graphics.RectF(rect[0],rect[1],rect[0]+rect[2],rect[1]+rect[3]),
+                        live,if(sweeping) sweepTypes else activeTypes,false,11.sp.toPx(),2.dp.toPx())
                 }
             }
 
-            Text(
-                if (lighting.surface) "표면 선형 특징 %.1f · 미검출은 양품 확정이 아닙니다".format(live.surfaceScratch?.score ?: 0.0)
-                else if (live.dig.spots.isEmpty()) "디그 위치 관찰 중 · 미검출은 양품 확정이 아닙니다"
-                else "점 형태 후보 ${live.dig.spots.size}곳 · 강한 ${minOf(8, live.dig.spots.size)}곳 표시",
-                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
-                    .background(Color(0xC0000000), RoundedCornerShape(6.dp)).padding(8.dp),
-                color = if (live.dig.spots.isEmpty()) Color.White else WARN, fontSize = 12.sp
-            )
+            Column(Modifier.align(Alignment.BottomStart).padding(start=8.dp,end=90.dp,bottom=8.dp)
+                .background(Color(0xC0000000),RoundedCornerShape(6.dp)).padding(8.dp)) {
+                if(lighting.surface) Text("표면 선형 특징 %.1f".format(live.surfaceScratch?.score ?: 0.0),color=Color.White,fontSize=11.sp)
+                val shownTypes=if(sweeping) sweepTypes else activeTypes
+                Text((if(DefectLocations.ready(live,shownTypes)) "유형별 후보 · " else "유형별 후보 준비 중 · ")+
+                    DefectLocations.summary(live,shownTypes),color=Color.White,fontSize=11.sp)
+                Text("원 디그 · 선 스크래치 · 음영 안개 · ◇ 흰 이물 · × 검정 이물 · □ 얼룩",
+                    color=DIM,fontSize=10.sp)
+            }
 
             if (sweeping) {
                 Box(
@@ -863,6 +863,7 @@ private fun Inspect(controller: CameraController) {
                             if (t !in activeTypes || activeTypes.size > 1) {
                                 activeTypes = if (t in activeTypes) activeTypes - t else activeTypes + t
                                 Prefs.setActiveTypes(context, activeTypes)
+                                live = RoiStats.EMPTY
                                 result = null
                             }
                         }
@@ -870,6 +871,9 @@ private fun Inspect(controller: CameraController) {
                     repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
+            Text(if(lighting.surface) "표면광은 스크래치 전용입니다. 안개·다른 유형은 암시야에서 선택해주세요."
+                else "선택한 유형만 후보를 표시합니다. 안개·얼룩의 표면/내부, 먼지·디그는 별도로 확인해주세요.",
+                color=DIM,fontSize=11.sp)
 
             if (screen == Screen.INSPECT) {
                 SecondsRow("검사 시간", Prefs.INSPECT_CHOICES, inspectSec, !sweeping) {
@@ -1359,6 +1363,10 @@ private fun HelpOverlay(inspectSec: Int, onClose: () -> Unit) {
             Text("표면광 스크래치: 표면에 약한 빛이 걸리도록 각도를 조절해주세요. 하얗게 날아간 띠·손가락은 검사 영역에서 제외해주세요. " +
                 "암시야와 기준을 따로 저장합니다. 가는 반사선도 점수에 영향을 줄 수 있으므로 같은 빛에서 양품·불량을 확인해주세요.",
                 fontSize = 12.sp, color = DIM, lineHeight = 18.sp)
+            Text("유형별 표시: 검사 유형에서 스크래치·안개불량 등을 켜주세요. 원은 디그, 선은 스크래치, " +
+                "음영은 안개, 마름모는 흰 이물, ×는 검정 이물, 둥근 상자는 얼룩 후보입니다. " +
+                "안개는 암시야에서 선택합니다. 전체가 균일하게 흐린 경우는 기준 영상 대조가 필요합니다. " +
+                "저장 사진도 같은 모양을 쓰며, 번호는 10번까지 표시합니다.",fontSize=12.sp,color=DIM,lineHeight=18.sp)
             Text(
                 "왜 돌리는가 — 결함은 각도가 맞을 때만 빛난다. 스크래치는 특히 심해서 " +
                     "한 각도로 고정해 찍으면 그냥 놓친다. 검사원이 손으로 기울여 보는 것과 같은 이유다.",

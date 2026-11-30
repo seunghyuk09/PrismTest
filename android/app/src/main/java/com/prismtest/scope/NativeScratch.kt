@@ -2,7 +2,8 @@ package com.prismtest.scope
 
 import java.nio.ByteBuffer
 
-data class SurfaceScratchResult(val score: Double, val peakContrast: Double, val supportedPixels: Int)
+data class SurfaceScratchResult(val score: Double, val peakContrast: Double, val supportedPixels: Int,
+    val locationThreshold: Double = 4.0, val lines: List<LocalizedCandidate> = emptyList())
 
 object NativeScratch {
     init { System.loadLibrary("prismvision") }
@@ -14,6 +15,7 @@ object NativeScratch {
             put(buffer.duplicate().apply { clear() }); rewind()
         }
         val values = analyze(direct, offset, rowStride, pixelStride, width, height)
-        return SurfaceScratchResult(values[0], values[1], values[2].toInt())
+        return SurfaceScratchResult(values[0], values[1], values[2].toInt(),values[3],
+            DefectLocations.decode(values,5,values[4].toInt(),width,height))
     }
 }
