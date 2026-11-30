@@ -2,25 +2,23 @@
 
 ## 📱 안드로이드 앱 다운로드
 
-**[APK v26 다운로드 — 최종 후보 1–10번 색상 구분](https://github.com/seunghyuk09/PrismTest/raw/refs/heads/claude/transparent-prism-surface-inspection-1s9537/downloads/PrismScope-v26-ranked-markers.apk)** · 약 23 MB
+**[APK v27 다운로드 — 수동 표면 초점 · 표면광 스크래치](https://github.com/seunghyuk09/PrismTest/raw/refs/heads/claude/transparent-prism-surface-inspection-1s9537/downloads/PrismScope-v27-surface-focus.apk)** · 약 23 MB
 
-폰에서 위 링크를 눌러 설치한다. 새 검사 결과 화면과 자동 저장되는 표시 사진에 다음 규칙을 적용한다.
+자동초점이 배경으로 빠지거나 실패해도 **수동 초점**에서 슬라이더와 **먼 쪽 − / 가까운 쪽 +**로 직접 조절할 수 있습니다. 실제 렌즈 위치가 적용됐는지 확인하며, 조절창이 프리뷰를 어둡게 하지 않습니다.
 
-- **1–3번: 빨강**
-- **4–6번: 주황**
-- **7–10번: 노랑**
-- **11번 이후: 표시하지 않음**
+표면에 약하게 빛이 걸릴 때 잘 보이는 선은 **표면광 스크래치** 모드로 확인해주세요. 밝거나 어두운 가는 선의 국소 대비와 연속성을 분석하며, 암시야와 별개의 기준을 저장합니다. **이 모드에서는 같은 촬영 조건의 양품·스크래치 불량을 새로 등록해주세요.** 기존 암시야 기준은 유지합니다. 하얗게 날아간 반사와 손가락은 검사 영역에서 빼주세요.
 
-원과 번호를 같은 색으로 표시한다. 번호는 기존 후보 점수순이며, 최대 10곳을 그린다. 색은 순번을 구분하며 불량 확정을 뜻하지 않는다. 이전에 저장한 사진은 당시 표시·안내를 유지한다.
+컬러 원본·표시 PNG 자동 저장, HD/FHD/QHD/4K 선택, 디그 최종 후보 **1–3 빨강 / 4–6 주황 / 7–10 노랑**, 11번 이후 숨김을 유지합니다.
 
-검사 점수 계산은 동일하므로 **기존 검사 기준을 다시 등록할 필요가 없다.** v25의 **현재 초점 고정 / 초점 다시 맞춤**, 컬러 PNG 저장과 HD/FHD/QHD/4K 화질 선택을 유지한다.
+단위 테스트 **76개**, 네이티브 합성 영상·메모리 오류 검사, 두 Android 가상 카메라에서 **20회 실행(16개 고유 시험)**이 통과했습니다. [실행 기록](https://github.com/seunghyuk09/PrismTest/actions/runs/46370530573)과 같은 APK를 재빌드 없이 배포합니다. AF 실패 후 수동 조절·유지·해제·해상도 변경 후 재설정, 실시간 표면광 분석과 저장을 확인했습니다. 실제 폰의 광학 선명도·미세 스크래치 검출률은 실물 검증이 필요합니다.
 
-릴리스 빌드와 기존 단위 테스트 **68개**, Android 실행 시험 **10개**가 통과했다. [실행 기록](https://github.com/seunghyuk09/PrismTest/actions/runs/45736698242)의 APK와 같은 파일을 재빌드 없이 배포한다. Android 실행은 고정초점 가상 카메라의 저장·열기·카메라 제어 흐름 검증이다. 실제 폰의 자동초점·선명도·4K 지원을 검증한 결과는 아니다.
-[후보 표시 규칙](docs/ranked-markers-v26.md) · [초점 고정](docs/focus-lock-v25.md) · [컬러·4K](docs/color-4k-v24.md) · [자동 저장](docs/auto-result-v21.md) · [APK 빌드 정보](downloads/PrismScope-v26-build-info.json)
+[사용 순서와 검증 범위](docs/surface-focus-v27.md) · [APK 빌드 정보](downloads/PrismScope-v27-build-info.json) · [컬러·4K](docs/color-4k-v24.md) · [후보 색상](docs/ranked-markers-v26.md)
 
 ---
 
 **스마트폰 카메라로 투명 프리즘을 검사하는 시스템** — 조명·차광 보조 지그 + 안드로이드 앱.
+
+**v27:** 자동초점 실패 후에도 직접 조절하는 수동 표면 초점과, 약한 반사광에서 가는 선을 분석하는 표면광 스크래치 모드를 추가했습니다. 두 조명의 기준을 별도로 저장합니다.
 
 **v26:** 최종 디그 후보 원·번호를 1–3번 빨강, 4–6번 주황, 7–10번 노랑으로 표시한다. 11번부터는 그리지 않는다.
 
@@ -48,7 +46,7 @@
 육안검사에서 하던 동작 그대로이고, 앱은 그동안 본 것을
 **유형별 수치와 판정**으로 남긴다.
 
-- 앱 다운로드: [APK v26](https://github.com/seunghyuk09/PrismTest/raw/refs/heads/claude/transparent-prism-surface-inspection-1s9537/downloads/PrismScope-v26-ranked-markers.apk)
+- 앱 다운로드: [APK v27](https://github.com/seunghyuk09/PrismTest/raw/refs/heads/claude/transparent-prism-surface-inspection-1s9537/downloads/PrismScope-v27-surface-focus.apk)
 - 사용법: [`docs/user-manual.md`](docs/user-manual.md)
 
 ---
